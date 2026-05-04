@@ -1,2 +1,3 @@
-node_modules
-.tap
+*.sqlite
+/node_modules
+.env
