@@ -19,7 +19,7 @@ const signup = async (req, res) => {
         }
 
         // Create user (password gets hashed automatically by the pre-save hook)
-        const user = await User.create({ name, email, password });
+        const user = await User.create({ name, email, password, preferences });
 
         res.status(200).json({
             success: true,
@@ -84,7 +84,7 @@ const updatePreferences = async (req, res) => {
         if (!preferences.length) {
             return res.status(400).json({ success: false, message: 'Atleast one preference required' });
         }
-        user.preferences = [...user.preferences, ...preferences];
+        user.preferences = preferences;
         await user.save();
         res.status(200).json({ success: true, preferences: user.preferences });
     } catch (error) {
