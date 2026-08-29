@@ -23,7 +23,9 @@ const userSchema = new mongoose.Schema({
         type: Array,
         required: false,
         default: []
-    }
+    },
+    readArticles: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Article' }],
+    favoriteArticles: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Article' }]
 }, {
     timestamps: true
 });
