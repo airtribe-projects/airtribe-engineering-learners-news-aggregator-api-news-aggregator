@@ -18,7 +18,7 @@ const protect = async (req, res, next) => {
 
             next(); // Move to the next middleware or controller
         } catch (error) {
-            res.status(401).json({ success: false, message: 'Not authorized, token failed' });
+            return res.status(401).json({ success: false, message: 'Not authorized, token failed' });
         }
     }
 

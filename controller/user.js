@@ -10,7 +10,7 @@ const generateToken = (id) => {
 
 const signup = async (req, res) => {
     try {
-        const { name, email, password } = req.body;
+        const { name, email, password, preferences } = req.body;
 
         // Check if user already exists
         const userExists = await User.findOne({ email });
@@ -25,6 +25,7 @@ const signup = async (req, res) => {
             success: true,
             _id: user._id,
             name: user.name,
+            preferences: user.preferences,
             email: user.email,
             token: generateToken(user._id)
         });
@@ -50,6 +51,7 @@ const login = async (req, res) => {
                 _id: user._id,
                 name: user.name,
                 email: user.email,
+                preferences: user.preferences,
                 token: generateToken(user._id)
             });
         } else {
@@ -60,5 +62,34 @@ const login = async (req, res) => {
     }
 };
 
+const getPreferences = async (req, res) => {
+    try {
+        const user = await User.findById(req.user.id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found' });
+        }
+        res.status(200).json({ success: true, preferences: user.preferences });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+}
 
-module.exports = { signup, login };
+const updatePreferences = async (req, res) => {
+    try {
+        const { preferences } = req.body;
+        const user = await User.findById(req.user.id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found' });
+        }
+        if (!preferences.length) {
+            return res.status(400).json({ success: false, message: 'Atleast one preference required' });
+        }
+        user.preferences = [...user.preferences, ...preferences];
+        await user.save();
+        res.status(200).json({ success: true, preferences: user.preferences });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+}
+
+module.exports = { signup, login, getPreferences, updatePreferences };

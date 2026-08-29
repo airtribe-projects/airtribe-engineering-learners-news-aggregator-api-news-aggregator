@@ -2,7 +2,6 @@ const express = require('express');
 const userRoutes = require('./routes/user.js');
 const connectDB = require('./config/db.js');
 const { notFound, errorHandler } = require('./middlewares/errorMiddleware.js');
-// import { protect } from '../middleware/authMiddleware';
 const app = express();
 const port = process.env.PORT || 5000;
 
