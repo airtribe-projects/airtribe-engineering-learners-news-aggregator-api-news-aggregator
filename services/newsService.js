@@ -6,13 +6,13 @@ const fetchNewsForPreferences = async function (preferences) {
     }
 
     // Join the preferences array with ' OR ' for the q parameter
-    let q = preferences.join(' OR ');
-    q = q + 'language=en'
+    const q = preferences.join(' OR ');
 
     try {
         const response = await axios.get('https://newsapi.org/v2/everything', {
             params: {
                 q: q,
+                language: 'en',
                 apiKey: process.env.NEWS_API_KEY,
                 sortBy: 'publishedAt',
                 pageSize: 20

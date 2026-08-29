@@ -8,9 +8,17 @@ const generateToken = (id) => {
     });
 };
 
+// Every preference must be a non-empty string
+const isValidPreferencesArray = (preferences) =>
+    Array.isArray(preferences) && preferences.every((p) => typeof p === 'string' && p.trim().length > 0);
+
 const signup = async (req, res) => {
     try {
         const { name, email, password, preferences } = req.body;
+
+        if (preferences !== undefined && !isValidPreferencesArray(preferences)) {
+            return res.status(400).json({ success: false, message: 'Preferences must be an array of non-empty strings' });
+        }
 
         // Check if user already exists
         const userExists = await User.findOne({ email });
@@ -81,8 +89,8 @@ const updatePreferences = async (req, res) => {
         if (!user) {
             return res.status(404).json({ success: false, message: 'User not found' });
         }
-        if (!preferences.length) {
-            return res.status(400).json({ success: false, message: 'Atleast one preference required' });
+        if (!isValidPreferencesArray(preferences) || preferences.length === 0) {
+            return res.status(400).json({ success: false, message: 'Atleast one preference required, as an array of non-empty strings' });
         }
         user.preferences = preferences;
         await user.save();
