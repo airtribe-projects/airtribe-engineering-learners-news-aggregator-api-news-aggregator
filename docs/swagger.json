@@ -1,0 +1,957 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "News Aggregator API",
+    "version": "1.0.0",
+    "description": "A RESTful API that allows users to register, manage their news preferences, and receive personalized news aggregated from NewsAPI with caching, background refresh, and read/favorite tracking.",
+    "contact": {
+      "name": "API Support",
+      "email": "support@airtribe.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local Development Server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "User registration and login endpoints"
+    },
+    {
+      "name": "Preferences",
+      "description": "User preference management (categories, topics)"
+    },
+    {
+      "name": "News",
+      "description": "News aggregation, keyword search, and read/favorite article tracking"
+    }
+  ],
+  "paths": {
+    "/users/signup": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register a new user",
+        "description": "Creates a new user account with hashed password and optional initial news preferences.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              },
+              "example": {
+                "name": "Clark Kent",
+                "email": "clark@superman.com",
+                "password": "Krypt()n8",
+                "preferences": ["technology", "science", "movies"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User registered successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterResponse"
+                },
+                "example": {
+                  "message": "User registered successfully"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error or User already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "missingFields": {
+                    "summary": "Validation error",
+                    "value": {
+                      "error": "Validation failed",
+                      "details": [
+                        { "field": "email", "message": "Email is required" }
+                      ]
+                    }
+                  },
+                  "alreadyExists": {
+                    "summary": "User already exists",
+                    "value": {
+                      "error": "User already exists"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "User login",
+        "description": "Authenticates user credentials and returns a signed JWT access token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "example": {
+                "email": "clark@superman.com",
+                "password": "Krypt()n8"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login successful, returns JWT token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                },
+                "example": {
+                  "message": "Login successful",
+                  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Validation failed",
+                  "details": [
+                    { "field": "password", "message": "Password is required" }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Invalid email or password"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/preferences": {
+      "get": {
+        "tags": ["Preferences"],
+        "summary": "Get user news preferences",
+        "description": "Fetches the current logged-in user's news topic/category preferences.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Preferences retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferencesResponse"
+                },
+                "example": {
+                  "preferences": ["movies", "comics", "games"]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized / Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Access token required"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Preferences"],
+        "summary": "Update user news preferences",
+        "description": "Updates the news topics and categories preferred by the authenticated user.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePreferencesRequest"
+              },
+              "example": {
+                "preferences": ["technology", "gaming", "artificial intelligence"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preferences updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatePreferencesResponse"
+                },
+                "example": {
+                  "message": "Preferences updated successfully",
+                  "preferences": ["technology", "gaming", "artificial intelligence"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validation error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Validation failed",
+                  "details": [
+                    { "field": "preferences", "message": "Preferences are required" }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized / Missing or invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Invalid or expired token"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal server error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/news": {
+      "get": {
+        "tags": ["News"],
+        "summary": "Get personalized news articles",
+        "description": "Fetches news articles matching the user's stored preferences. Serves from in-memory cache if available.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of news articles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsListResponse"
+                },
+                "example": {
+                  "news": [
+                    {
+                      "id": "art_a1b2c3d4e5",
+                      "source": { "id": "the-verge", "name": "The Verge" },
+                      "author": "Alex Heath",
+                      "title": "New AI advances announced",
+                      "description": "Breakthroughs in artificial intelligence technology this week.",
+                      "url": "https://www.theverge.com/example-news-article",
+                      "urlToImage": "https://cdn.vox-cdn.com/example.jpg",
+                      "publishedAt": "2026-09-06T12:00:00Z",
+                      "content": "Full story content snippet here..."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "External News API error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "News API service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/news/search/{keyword}": {
+      "get": {
+        "tags": ["News"],
+        "summary": "Search news by keyword",
+        "description": "Searches for news articles matching a specific keyword or query string.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "path",
+            "required": true,
+            "description": "Search keyword (e.g. 'crypto', 'nasa', 'climate')",
+            "schema": {
+              "type": "string"
+            },
+            "example": "space"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewsSearchResponse"
+                },
+                "example": {
+                  "query": "space",
+                  "count": 1,
+                  "news": [
+                    {
+                      "id": "art_9f8e7d6c5b",
+                      "source": { "id": "nasa", "name": "NASA" },
+                      "author": "NASA Newsroom",
+                      "title": "New deep space telescope findings",
+                      "description": "Astronomers discover exciting exoplanet atmospheric data.",
+                      "url": "https://nasa.gov/news/telescope-exoplanet",
+                      "urlToImage": "https://nasa.gov/images/telescope.jpg",
+                      "publishedAt": "2026-09-06T14:30:00Z",
+                      "content": "Article content..."
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Keyword missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/news/{id}/read": {
+      "post": {
+        "tags": ["News"],
+        "summary": "Mark an article as read",
+        "description": "Marks a previously retrieved news article as read for the authenticated user.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The unique article identifier (e.g., 'art_a1b2c3d4e5')",
+            "schema": {
+              "type": "string"
+            },
+            "example": "art_a1b2c3d4e5"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Article marked as read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkReadResponse"
+                },
+                "example": {
+                  "message": "Article marked as read",
+                  "articleId": "art_a1b2c3d4e5"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Article not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Article not found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/news/{id}/favorite": {
+      "post": {
+        "tags": ["News"],
+        "summary": "Mark an article as favorite",
+        "description": "Saves a news article to the authenticated user's favorites collection.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The unique article identifier (e.g., 'art_a1b2c3d4e5')",
+            "schema": {
+              "type": "string"
+            },
+            "example": "art_a1b2c3d4e5"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Article marked as favorite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkFavoriteResponse"
+                },
+                "example": {
+                  "message": "Article marked as favorite",
+                  "articleId": "art_a1b2c3d4e5"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Article not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Article not found"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/news/read": {
+      "get": {
+        "tags": ["News"],
+        "summary": "Get all read articles",
+        "description": "Retrieves the list of all articles marked as read by the authenticated user.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of read articles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadArticlesResponse"
+                },
+                "example": {
+                  "count": 1,
+                  "readArticles": [
+                    {
+                      "id": "art_a1b2c3d4e5",
+                      "title": "New AI advances announced",
+                      "url": "https://www.theverge.com/example-news-article",
+                      "readAt": "2026-09-06T15:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/news/favorites": {
+      "get": {
+        "tags": ["News"],
+        "summary": "Get all favorite articles",
+        "description": "Retrieves the list of all articles favorited/bookmarked by the authenticated user.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of favorite articles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteArticlesResponse"
+                },
+                "example": {
+                  "count": 1,
+                  "favoriteArticles": [
+                    {
+                      "id": "art_a1b2c3d4e5",
+                      "title": "New AI advances announced",
+                      "url": "https://www.theverge.com/example-news-article",
+                      "favoritedAt": "2026-09-06T15:10:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Enter your JWT token in the format: `Bearer <token>` or raw `<token>`"
+      }
+    },
+    "schemas": {
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Clark Kent"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "clark@superman.com"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "minLength": 6,
+            "example": "Krypt()n8"
+          },
+          "preferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": ["technology", "science", "movies"]
+          }
+        }
+      },
+      "RegisterResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "User registered successfully"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "clark@superman.com"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "example": "Krypt()n8"
+          }
+        }
+      },
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Login successful"
+          },
+          "token": {
+            "type": "string",
+            "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          }
+        }
+      },
+      "PreferencesResponse": {
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": ["movies", "comics", "games"]
+          }
+        }
+      },
+      "UpdatePreferencesRequest": {
+        "type": "object",
+        "required": ["preferences"],
+        "properties": {
+          "preferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": ["technology", "gaming", "artificial intelligence"]
+          }
+        }
+      },
+      "UpdatePreferencesResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Preferences updated successfully"
+          },
+          "preferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": ["technology", "gaming", "artificial intelligence"]
+          }
+        }
+      },
+      "Article": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "art_a1b2c3d4e5"
+          },
+          "source": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "nullable": true,
+                "example": "the-verge"
+              },
+              "name": {
+                "type": "string",
+                "example": "The Verge"
+              }
+            }
+          },
+          "author": {
+            "type": "string",
+            "nullable": true,
+            "example": "Alex Heath"
+          },
+          "title": {
+            "type": "string",
+            "example": "New AI advances announced"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "example": "Breakthroughs in artificial intelligence technology this week."
+          },
+          "url": {
+            "type": "string",
+            "example": "https://www.theverge.com/example-news-article"
+          },
+          "urlToImage": {
+            "type": "string",
+            "nullable": true,
+            "example": "https://cdn.vox-cdn.com/example.jpg"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-09-06T12:00:00Z"
+          },
+          "content": {
+            "type": "string",
+            "nullable": true,
+            "example": "Full story snippet..."
+          }
+        }
+      },
+      "NewsListResponse": {
+        "type": "object",
+        "properties": {
+          "news": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Article"
+            }
+          }
+        }
+      },
+      "NewsSearchResponse": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "example": "space"
+          },
+          "count": {
+            "type": "integer",
+            "example": 1
+          },
+          "news": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Article"
+            }
+          }
+        }
+      },
+      "MarkReadResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Article marked as read"
+          },
+          "articleId": {
+            "type": "string",
+            "example": "art_a1b2c3d4e5"
+          },
+          "article": {
+            "$ref": "#/components/schemas/Article"
+          }
+        }
+      },
+      "MarkFavoriteResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Article marked as favorite"
+          },
+          "articleId": {
+            "type": "string",
+            "example": "art_a1b2c3d4e5"
+          },
+          "article": {
+            "$ref": "#/components/schemas/Article"
+          }
+        }
+      },
+      "ReadArticlesResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 1
+          },
+          "readArticles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Article"
+            }
+          }
+        }
+      },
+      "FavoriteArticlesResponse": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "example": 1
+          },
+          "favoriteArticles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Article"
+            }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Invalid email or password"
+          },
+          "details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": { "type": "string" },
+                "message": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -17,6 +17,17 @@ app.use((err, req, res, next) => {
     next(err);
 });
 
+const swaggerUi = require('swagger-ui-express');
+const swaggerDocument = require('./docs/swagger.json');
+
+// Swagger UI Documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+app.get('/api-docs.json', (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    res.send(swaggerDocument);
+});
+
 // Mount routes at root and /users for dual compatibility
 app.use('/', authRoutes);
 app.use('/users', authRoutes);

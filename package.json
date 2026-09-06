@@ -4,6 +4,7 @@
     "description": "Assignment 2 for backend engineering launchpad",
     "main": "index.js",
     "scripts": {
+        "start": "node app.js",
         "pretest": "node -e \"if (process.version.slice(1).split('.')[0] < 18) { console.error('Unsupported Node.js version, please use version 18'); process.exit(1); }\"",
         "test": "tap test/*.js --disable-coverage"
     },
@@ -19,6 +20,7 @@
         "dotenv": "^17.4.2",
         "express": "^4.18.2",
         "jsonwebtoken": "^9.0.3",
+        "swagger-ui-express": "^5.0.1",
         "zod": "^4.5.4"
     },
     "engines": {
