@@ -12,7 +12,9 @@ const createUser = ({ name, email, password, preferences = [] }) => {
         name: name || '',
         email,
         password,
-        preferences: Array.isArray(preferences) ? preferences : []
+        preferences: Array.isArray(preferences) ? preferences : [],
+        readArticles: [],
+        favoriteArticles: []
     };
     users.push(newUser);
     return newUser;
@@ -40,6 +42,54 @@ const getUserPreferences = (email) => {
     return user ? user.preferences : null;
 };
 
+const markArticleAsRead = (email, article) => {
+    const user = findByEmail(email);
+    if (!user) return null;
+
+    if (!user.readArticles) {
+        user.readArticles = [];
+    }
+
+    const exists = user.readArticles.some(a => a.id === article.id || (article.url && a.url === article.url));
+    if (!exists) {
+        user.readArticles.push({
+            ...article,
+            readAt: new Date().toISOString()
+        });
+    }
+
+    return user.readArticles;
+};
+
+const markArticleAsFavorite = (email, article) => {
+    const user = findByEmail(email);
+    if (!user) return null;
+
+    if (!user.favoriteArticles) {
+        user.favoriteArticles = [];
+    }
+
+    const exists = user.favoriteArticles.some(a => a.id === article.id || (article.url && a.url === article.url));
+    if (!exists) {
+        user.favoriteArticles.push({
+            ...article,
+            favoritedAt: new Date().toISOString()
+        });
+    }
+
+    return user.favoriteArticles;
+};
+
+const getReadArticles = (email) => {
+    const user = findByEmail(email);
+    return user ? (user.readArticles || []) : [];
+};
+
+const getFavoriteArticles = (email) => {
+    const user = findByEmail(email);
+    return user ? (user.favoriteArticles || []) : [];
+};
+
 const getAllUsers = () => {
     return users;
 };
@@ -54,6 +104,10 @@ module.exports = {
     createUser,
     updateUserPreferences,
     getUserPreferences,
+    markArticleAsRead,
+    markArticleAsFavorite,
+    getReadArticles,
+    getFavoriteArticles,
     getAllUsers,
     clearUsers
 };

@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const app = express();
 const port = process.env.PORT || 3000;
@@ -37,12 +38,16 @@ app.use((err, req, res, next) => {
     });
 });
 
+const newsService = require('./services/newsService');
+
 if (require.main === module) {
     app.listen(port, (err) => {
         if (err) {
             return console.log('Something bad happened', err);
         }
         console.log(`Server is listening on ${port}`);
+        // Start periodic background cache refresh
+        newsService.startPeriodicNewsRefresh();
     });
 }
 
