@@ -2,13 +2,17 @@ const express = require('express');
 const app = express();
 const port = process.env.PORT || 3000;
 const authRoutes = require('./routes/authRoutes');
+const preferenceRoutes = require('./routes/preferenceRoutes');
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Mount auth routes at root and /users for dual compatibility
+// Mount routes at root and /users for dual compatibility
 app.use('/', authRoutes);
 app.use('/users', authRoutes);
+app.use('/', preferenceRoutes);
+app.use('/users', preferenceRoutes);
+
 
 if (require.main === module) {
     app.listen(port, (err) => {

@@ -18,6 +18,28 @@ const createUser = ({ name, email, password, preferences = [] }) => {
     return newUser;
 };
 
+const updateUserPreferences = (email, preferences) => {
+    const user = findByEmail(email);
+    if (!user) return null;
+
+    if (Array.isArray(preferences)) {
+        user.preferences = preferences;
+    } else if (typeof preferences === 'string') {
+        user.preferences = [preferences];
+    } else if (preferences && typeof preferences === 'object') {
+        user.preferences = preferences;
+    } else {
+        user.preferences = [];
+    }
+
+    return user.preferences;
+};
+
+const getUserPreferences = (email) => {
+    const user = findByEmail(email);
+    return user ? user.preferences : null;
+};
+
 const getAllUsers = () => {
     return users;
 };
@@ -30,6 +52,9 @@ module.exports = {
     users,
     findByEmail,
     createUser,
+    updateUserPreferences,
+    getUserPreferences,
     getAllUsers,
     clearUsers
 };
+
